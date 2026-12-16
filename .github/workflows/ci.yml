@@ -84,7 +84,7 @@ jobs:
             --env CARGO_TARGET_DIR=/tmp/cargo-target \
             fedora:latest \
             bash -euc '
-              dnf install --yes \
+              dnf install -y \
                 curl \
                 gcc \
                 gcc-c++ \
