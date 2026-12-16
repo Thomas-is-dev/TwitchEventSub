@@ -1,0 +1,7 @@
+/target
+.env
+.env.*
+!.env.example
+channels.json
+.twitch-tokens.json
+.twitch-tokens.*.tmp

@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  msrv:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.88.0
+      - name: Check minimum supported Rust version
+        run: cargo check --all-targets --locked
+  checks:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes \
+            libegl1-mesa-dev \
+            libgl1-mesa-dev \
+            libssl-dev \
+            libwayland-dev \
+            libx11-dev \
+            libxcursor-dev \
+            libxi-dev \
+            libxinerama-dev \
+            libxkbcommon-dev \
+            libxkbcommon-x11-dev \
+            libxrandr-dev \
+            pkg-config
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run tests
+        run: cargo test --all-targets
+      - name: Run Clippy
+        run: cargo clippy --all-targets -- -D warnings
+  linux-distros:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check on Debian
+        run: |
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/workspace" \
+            --workdir /workspace \
+            --env CARGO_TARGET_DIR=/tmp/cargo-target \
+            rust:stable-bookworm \
+            bash -euc '
+              apt-get update
+              apt-get install --yes --no-install-recommends \
+                libegl1-mesa-dev \
+                libgl1-mesa-dev \
+                libssl-dev \
+                libwayland-dev \
+                libx11-dev \
+                libxcursor-dev \
+                libxi-dev \
+                libxinerama-dev \
+                libxkbcommon-dev \
+                libxkbcommon-x11-dev \
+                libxrandr-dev \
+                pkg-config
+              cargo check --all-targets --locked
+            '
+      - name: Check on Fedora
+        run: |
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/workspace" \
+            --workdir /workspace \
+            --env CARGO_TARGET_DIR=/tmp/cargo-target \
+            fedora:latest \
+            bash -euc '
+              dnf install --yes \
+                curl \
+                gcc \
+                gcc-c++ \
+                libX11-devel \
+                libXcursor-devel \
+                libXi-devel \
+                libXinerama-devel \
+                libXrandr-devel \
+                libxkbcommon-devel \
+                libxkbcommon-x11-devel \
+                mesa-libGL-devel \
+                make \
+                openssl-devel \
+                pkgconf-pkg-config \
+                wayland-devel
+              curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs |
+                sh -s -- -y --profile minimal --default-toolchain stable
+              source "$HOME/.cargo/env"
+              cargo check --all-targets --locked
+            '

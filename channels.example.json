@@ -1,0 +1,19 @@
+{
+  "ignored_users": [],
+  "channels": [
+    {
+      "username": "your_channel_name",
+      "events": [
+        "stream.online",
+        "stream.offline"
+      ],
+      "exclude_events": []
+    },
+    {
+      "username": "another_channel",
+      "events": [
+        "channel.chat.message"
+      ]
+    }
+  ]
+}
